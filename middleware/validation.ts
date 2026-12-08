@@ -20,6 +20,23 @@ function requireString(body: Record<string, unknown>, name: string, maxLength: n
   return trimmed;
 }
 
+function requireEmail(body: Record<string, unknown>): string {
+  const value = body.email;
+  if (typeof value !== "string") {
+    throw new HttpError(400, "Поле email должно быть строкой");
+  }
+  const email = value.trim();
+  const atCount = email.split("@").length - 1;
+  if (!email || /\s/.test(email) || atCount !== 1) {
+    throw new HttpError(400, "Email должен содержать один @, текст до и после него и не содержать пробелов");
+  }
+  const [local, domain] = email.split("@");
+  if (!local || !domain) {
+    throw new HttpError(400, "Email должен содержать текст до и после @");
+  }
+  return email;
+}
+
 function requirePositiveInteger(body: Record<string, unknown>, name: string): number {
   const value = body[name];
   if (typeof value !== "number" || !Number.isInteger(value) || value <= 0) {
@@ -31,18 +48,7 @@ function requirePositiveInteger(body: Record<string, unknown>, name: string): nu
 export function validateCreateUser(req: Request, _res: Response, next: NextFunction): void {
   try {
     const body = bodyObject(req);
-    const email = requireString(body, "email", 320);
-    if (email.includes(" ")) {
-      throw new HttpError(400, "Email не должен содержать пробелов");
-    }
-    const atCount = email.split("@").length - 1;
-    if (atCount !== 1) {
-      throw new HttpError(400, "Email должен содержать ровно один символ @");
-    }
-    const [local, domain] = email.split("@");
-    if (!local || !domain) {
-      throw new HttpError(400, "Email должен содержать текст до и после @");
-    }
+    const email = requireEmail(body);
     const displayName = requireString(body, "displayName", 50);
     req.body = { email, displayName };
     next();
@@ -60,19 +66,7 @@ export function validatePatchUser(req: Request, _res: Response, next: NextFuncti
     }
     const patched: Record<string, string> = {};
     if (Object.prototype.hasOwnProperty.call(body, "email")) {
-      const email = requireString(body, "email", 320);
-      if (email.includes(" ")) {
-        throw new HttpError(400, "Email не должен содержать пробелов");
-      }
-      const atCount = email.split("@").length - 1;
-      if (atCount !== 1) {
-        throw new HttpError(400, "Email должен содержать ровно один символ @");
-      }
-      const [local, domain] = email.split("@");
-      if (!local || !domain) {
-        throw new HttpError(400, "Email должен содержать текст до и после @");
-      }
-      patched.email = email;
+      patched.email = requireEmail(body);
     }
     if (Object.prototype.hasOwnProperty.call(body, "displayName")) {
       patched.displayName = requireString(body, "displayName", 50);
