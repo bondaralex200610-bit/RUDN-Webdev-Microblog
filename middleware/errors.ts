@@ -1,14 +1,20 @@
 export class HttpError extends Error {
+  public readonly statusCode: number;
+
   constructor(
-    public readonly statusCode: number,
+    statusCode: number,
     message: string,
   ) {
     super(message);
+    this.statusCode = statusCode;
   }
 }
 
 export class DatabaseConstraintError extends Error {
-  constructor(public readonly code: string) {
+  public readonly code: string;
+
+  constructor(code: string) {
     super(code);
+    this.code = code;
   }
 }
